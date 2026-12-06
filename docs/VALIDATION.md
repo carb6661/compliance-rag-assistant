@@ -4,6 +4,8 @@
 
 Windows/Python3.12.8完整 **479项通过**（64.40秒），原440项按schema5及新审计状态合同回归，新增39项；pip check通过，无新增依赖。应用0.9.0，parser0.1.0不变；只操作临时夹具，未打开或迁移用户工作区私有库。
 
+[功能提交CI](https://github.com/carb6661/compliance-rag-assistant/actions/runs/47608076509)对应`9943c55b3eadb7f5248d13a02f36e219188ea6ed`：Windows/Linux × Python3.11/3.12/3.13六组全部成功，逐项日志均479 passed、pip check通过，新facts_demo、真实HTTP及原业务演示通过。基础CI不下载BGE或调用LLM；真实BGE仅本机可选集成。旧18题诊断仍明确quality_gate=FAILED和相同6题清单，没有把测试绿色改称问答质量通过。
+
 - 新原创灯塔规程/显式标记计划通过真实SQLite+ASGI完整演示：字段值21天/150天，缺失/部分/错版本整组空answers；无授权不见标记、未授权37天不影响21天，授权冲突后拒答；正文替换清2卡及原读者，旧集合标签412。2条source_facts_replaced事件来自服务端maintainer，事件无明文值。[固定JSON](../examples/evaluation/structured-facts.json)不含令牌/私有路径/随机标签。
 - 39项专项覆盖精确引用/值区间及重开持久化、范围边界、来源读ACL/凭据轮换、隐藏损坏JSON证明SQL先过滤、独立集合CAS/ABA/no-op、8并发1更新/7冲突、正文换版/删除重建清除标记、事件插入前后/满额回滚、发布前撤权或清空集合时丢弃全部值。
 - 严格卡片/请求模型拒绝伪造value/quote/actor、布尔或越界区间、跨source块、空白值、重复或超20卡；最多5唯一字段，普通用户不读维护上下文，401/403/no-store及前置条件428/412回归。字段标签/否定句是否支持值仍不由程序证明。
