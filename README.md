@@ -3,11 +3,13 @@
 [![Tests](https://github.com/carb6661/compliance-rag-assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/carb6661/compliance-rag-assistant/actions/workflows/tests.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-**0.8：有事务维护证据的合规资料RAG。来源/授权变更与审计记录一起提交，支持固定快照分页及本地导出；不作自动测评判定。**
+**0.9：增加显式字段证据模式。必需字段缺失或有字面冲突时整组拒答，资料换版清除旧标记；保留原RAG、来源授权与事务审计。**
 
-本轮解决“资料/ACL已改，维护证据却没写成功”的数据治理缺口：4类真实变更在同一SQLite事务写事件，API操作者取自已认证身份，删除来源后事件保留；审计失败回滚资料/修订/事件。新增仅维护者可读的分页API和有界本地导出；440项测试，真实回环HTTP与SQLite故障/并发验证。详见[设计、运行、schema4升级及限制](docs/MAINTENANCE_AUDIT.md)和[固定合成证据](examples/evaluation/maintenance-audit.json)。这是已提交维护记录，**不是拒绝尝试日志、IdP或不可篡改审计**。
+本轮给材料核验清单增加可控业务流程：维护者从当前原文选择证据/值区间并标记subject/property，客户端明确请求全部所需字段；SQL先过滤来源权限，再检查范围、覆盖和字面冲突，最后复核修订。返回值和引用由服务端切片生成，不能在请求中自带答案。支持独立标记集合CAS、事务审计及换版失效。详见[合同、API、运行、schema5升级与限制](docs/STRUCTURED_FACTS.md)、[合成演示报告](examples/evaluation/structured-facts.json)。
 
-0.3条件维护、0.4角色/租约、0.5来源ACL、0.6生成预算和0.7事实评测继续保留。0.8升级schema4，旧库不回填虚构历史，原ETag/ACL/向量/revision在迁移中保持；须先停止旧写者并私有备份，详见升级指南。事件上限10,000，满后拒绝实际写入，读/导出仍可用，无自动归档清理。普通查询仍须来源授权、正文更新后重审，单worker回环，无真实IdP/租户/全请求硬截止/费用预算。
+**这是操作者标记的显式字段查询，不是自然语言理解或事实真伪证明。** 维护者可能标错字段/否定句，系统不验证语义蕴含；新模式不调用LLM、不把旧评测gold或题目关键词装入线上。自由问答`/v1/ask`保持原样，不能用新模式的确定性演示冒充自由问答准确率提升。
+
+0.3条件维护、0.4角色/租约、0.5来源ACL、0.6生成预算、0.7评测、0.8事务维护事件继续保留。0.9升级schema5，新增空标记表，不自动审核旧资料，迁移保留原来源/ACL ETag、向量/revision和审计边界；先停旧写者并私有备份。标记变更也受审计10,000事件上限约束，满后实际写入失败回滚。无自动归档、真实IdP、租户、全请求硬截止或费用预算，仍限单worker回环。
 
 0.7新合成18题的事实/拒答合同继续回归：完整事实引用10/10、无答案仅拒2/8，**6题不充分返回和质量门禁失败未被本轮审计功能修复**。[评测方法](docs/QUALITY_EVALUATION.md)及[历史逐题报告](examples/evaluation/quote-quality.json)保留，标注AI辅助原创、非独立人工盲测。真实LLM尚未联调，协议模拟与真实BGE分开报告。
 
@@ -17,6 +19,8 @@
 
 ## 本次做深了什么
 
+- 显式字段必须全部有依据：最多5字段，任何缺失/字面冲突都返回空answers；不是选一段相近原文就判问题已回答。
+- 标记接入真实来源生命周期：独立集合ETag防覆盖/ABA，正文或配置换版清除旧标记，标记/revision/审计同事务，发布前撤权/取消标记丢弃旧值。
 - 知识维护留下事务证据：新增/替换/删除/授权变更与事件一起提交；日志写失败回滚，提交后断线不伪装成未提交，来源删除不级联擦除历史。
 - 管理历史保持私有、有界、可导出：仅maintainer可读，稳定序号上界隔离后续提交；导出检查游标/字节/页数且不覆盖文件，满额不静默丢日志。
 - 质量指标区分检索、完整事实引用和无答案拒答：空引用不算引用有效，超时/未配置模型不算成功识别无答案；报告绑定来源与标签指纹，逐题比较防止总分掩盖退化。
@@ -30,7 +34,7 @@
 - 不用随机向量冒充语义：真实运行BGE-small-zh ONNX，模型及分词器摘要绑定索引，超512 token拒绝静默截断。
 - 不只展示成功：20问开发集保留“相关但缺少事实”的拒答失败，混合检索也没有被包装成必然优于Dense。
 
-详细入口：[维护审计/分页/导出/升级](docs/MAINTENANCE_AUDIT.md) · [事实评测](docs/QUALITY_EVALUATION.md) · [生成预算](docs/GENERATION_WORKERS.md) · [来源授权](docs/SOURCE_AUTHORIZATION.md) · [令牌启动](docs/ACCESS_CONTROL.md) · [实际运行](docs/RAG_GUIDE.md) · [背景/问题/方案/亮点/简历模板](docs/PROJECT_STORY.md) · [验证记录](docs/VALIDATION.md)
+详细入口：[字段证据合同/API/升级](docs/STRUCTURED_FACTS.md) · [维护审计](docs/MAINTENANCE_AUDIT.md) · [事实评测](docs/QUALITY_EVALUATION.md) · [生成预算](docs/GENERATION_WORKERS.md) · [来源授权](docs/SOURCE_AUTHORIZATION.md) · [令牌启动](docs/ACCESS_CONTROL.md) · [实际运行](docs/RAG_GUIDE.md) · [背景/问题/方案/亮点/简历模板](docs/PROJECT_STORY.md) · [验证记录](docs/VALIDATION.md)
 
 ### 先验证一个完整业务流程
 
@@ -44,6 +48,7 @@ python -X utf8 -m compliance_rag.access_demo
 python -X utf8 -m compliance_rag.source_access_demo
 python -X utf8 -m compliance_rag.generation_demo
 python -X utf8 -m compliance_rag.audit_demo
+python -X utf8 -m compliance_rag.facts_demo
 ```
 
 以上命令使用临时资料库，自动验证后退出。手动启动API请先按[权限指南](docs/ACCESS_CONTROL.md)在本机初始化随机令牌、加载服务端摘要策略，再用维护令牌运行 `examples/rag_api_client.py`；已有来源即停止且不覆盖。查询v2第三级进入记录返回含“180天”的原文与来源区间，数字只是虚构练习。模型配置仍仅服务端，不公开令牌或真实标准。
@@ -287,6 +292,8 @@ compliance_rag/
   audit.py        schema4维护事件、事务写入、固定上界分页
   audit_export.py 维护者回环API私有导出，原子创建文件
   audit_demo.py   实际SQLite/ASGI故障、删除重启与分页实验
+  facts.py        来源切片标记、集合CAS、授权后全字段覆盖/冲突检查
+  facts_demo.py   新合成灯塔规程的结构化证据流程，非独立人工审核
 examples/
   standards/      原创合成标准
   invalid/        结构缺陷样例

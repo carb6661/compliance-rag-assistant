@@ -1,4 +1,6 @@
-# 实际使用：持久知识库与可核验问答（0.8）
+# 实际使用：持久知识库与可核验问答（0.9）
+
+0.9新增[显式字段证据模式](STRUCTURED_FACTS.md)：`/v1/facts/source`、`/v1/facts/review`仅维护者，`/v1/facts/answer`可由获来源授权的查询者调用；任何必需字段缺失或字面冲突均整组拒答。标记集合用独立If-Match、同事务审计，正文/配置换版清除。schema5只新增空表，不自动标记旧资料，先停旧写者并备份。`python -X utf8 -m compliance_rag.facts_demo`可独立复现；它不接LLM、不处理自然语言映射，不改变旧18题质量门禁失败。
 
 0.8新增[同事务维护记录与分页导出](MAINTENANCE_AUDIT.md)，首次打开旧库迁移到schema4，不改原来源/ACL ETag、revision或向量；先停全部旧写者并私有备份，旧历史不回填。`python -X utf8 -m compliance_rag.audit_demo`无需凭据即可验证临时合成实验；真实本机API的维护者可用`python -X utf8 -m compliance_rag.audit_export --out output/private-audit-new.json`导出固定快照，客户端令牌仍从环境加载。10,000事件上限后实际维护HTTP503/CLI退出5，读/导出可继续；没有自动清理，不要直接删除日志绕过上限。以下0.5—0.7的权限/生成/评测合同继续保留。
 

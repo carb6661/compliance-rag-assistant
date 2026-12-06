@@ -1,0 +1,21 @@
+{
+  "format": "structured-facts-demo-v1",
+  "transport": "in-process-asgi+real-sqlite",
+  "real_llm": false,
+  "annotation": "ai-assisted-synthetic-operator-plan-not-independent-human-review",
+  "before_grant": "fact_not_available",
+  "complete_values": [
+    "21天",
+    "150天"
+  ],
+  "missing_slot": "fact_not_available",
+  "partial_request": "fact_not_available",
+  "partial_values_published": 0,
+  "wrong_edition": "fact_not_available",
+  "unauthorized_conflict_ignored": true,
+  "authorized_conflict": "fact_conflict",
+  "replacement_cards_cleared": 2,
+  "stale_fact_set_status": 412,
+  "audited_reviews": 2,
+  "limits": "Explicit slots and operator labels only; no NL mapping, independent factual truth, real LLM or compliance verdict."
+}

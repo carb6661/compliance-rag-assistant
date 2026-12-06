@@ -171,11 +171,12 @@ class Lease:
 
 def permitted(principal, method, path):
     # Exact, deny-by-default routes. New endpoints must be deliberately classified.
-    query = {("POST", "/v1/search"), ("POST", "/v1/ask")}
+    query = {("POST", "/v1/search"), ("POST", "/v1/ask"), ("POST", "/v1/facts/answer")}
     maintenance = {("POST", "/v1/parse"), ("GET", "/v1/library"),
                    ("POST", "/v1/library/source"), ("POST", "/v1/library/ingest"),
                    ("POST", "/v1/library/access"), ("POST", "/v1/library/access/update"),
-                   ("POST", "/v1/library/remove"), ("POST", "/v1/audit/events"), ("GET", "/openapi.json")}
+                   ("POST", "/v1/library/remove"), ("POST", "/v1/audit/events"),
+                   ("POST", "/v1/facts/source"), ("POST", "/v1/facts/review"), ("GET", "/openapi.json")}
     return ((method, path) in query or (principal.role == "maintainer" and (
         (method, path) in maintenance or (method == "GET" and path.startswith("/v1/traces/")))))
 

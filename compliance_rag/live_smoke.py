@@ -44,16 +44,27 @@ def main():
                     "source_name":"knowledge/v2.md", "config":sample_config("v2").model_dump()},
                     headers={"If-None-Match":"*"})
                 assert indexed.status_code == 200 and indexed.json()["chunks"] == 6
+                from .facts_demo import card_input
+                reviewed = card_input(app.state.rag_service.store,"knowledge/v2.md","entry-record","retention",
+                                      "虚构实验室的进入记录保留180天。","180天")
+                fact_tag = client.post("/v1/facts/source",json={"source_name":"knowledge/v2.md"}).headers["etag"]
+                marked = client.post("/v1/facts/review",json={"source_name":"knowledge/v2.md","cards":[reviewed]},
+                                     headers={"If-Match":fact_tag})
+                assert marked.status_code == 200
                 payload = {"question":"进入记录保留多久？","scope":{"standard_code":"TRAINING-POLICY",
                     "edition":"v2","security_level":"第三级","security_class":"安全物理环境"}}
                 response = client.post("/v1/ask", json=payload)
                 assert response.status_code == 200 and "180天" in response.json()["answer"]
                 initial_reader = client.post("/v1/ask", json=payload, headers=reader_headers)
+                fact_query = {"scope":payload["scope"],"items":[{"subject":"entry-record","property":"retention"}]}
+                assert client.post("/v1/facts/answer",json=fact_query,headers=reader_headers).json()["reason"] == "fact_not_available"
                 assert initial_reader.json()["reason"] == "no_evidence" and not initial_reader.json()["retrieval"]["hits"]
                 acl = client.post("/v1/library/access", json={"source_name": "knowledge/v2.md"})
                 granted = client.post("/v1/library/access/update", json={"source_name": "knowledge/v2.md", "readers": ["reader"]},
                                       headers={"If-Match": acl.headers["etag"]})
                 assert granted.status_code == 200
+                fact_answer = client.post("/v1/facts/answer",json=fact_query,headers=reader_headers)
+                assert fact_answer.json()["answers"][0]["value"] == "180天"
                 reader_ask = client.post("/v1/ask", json=payload, headers=reader_headers)
                 reader_llm = client.post("/v1/ask", json={**payload, "generation": "llm"}, headers=reader_headers)
                 assert [unauthorized.status_code,denied.status_code,reader_ask.status_code,reader_llm.status_code] == [401,403,200,403]
@@ -77,9 +88,9 @@ def main():
                 assert empty.json()["status"] == "refused" and not empty.json()["citations"]
                 from .audit_export import collect
                 history = collect(client)
-                assert len(history["events"]) == 4
+                assert len(history["events"]) == 5
                 assert [e["action"] for e in history["events"]] == [
-                    "source_created", "source_access_replaced", "source_replaced", "source_deleted"]
+                    "source_created", "source_facts_replaced", "source_access_replaced", "source_replaced", "source_deleted"]
                 assert all(e["actor_kind"] == "api" and e["actor_id"] == "maintainer" for e in history["events"])
                 print(json.dumps({"transport":"real-loopback-http", "real_llm":False,
                     "statuses":[indexed.status_code,response.status_code,trace.status_code,removed.status_code,empty.status_code],
@@ -87,7 +98,8 @@ def main():
                     "conditional_statuses":[missing.status_code,updated.status_code,stale.status_code,stale_delete.status_code],
                     "access_statuses":[unauthorized.status_code,denied.status_code,reader_ask.status_code,reader_llm.status_code],
                     "source_acl":{"before_grant":"no_evidence","after_grant":"evidence","after_replacement":"no_evidence"},
-                    "maintenance_audit":{"events_after_deletion":4,"actor_from_server":True,"exporter_real_http":True},
+                    "maintenance_audit":{"events_after_deletion":5,"actor_from_server":True,"exporter_real_http":True},
+                    "structured_fact":{"before_grant":"fact_not_available","after_grant":"180天","replacement_cards_cleared":updated.json()["facts_cleared"]},
                     "latest_source_contains":"181天", "etag_changed":True}, ensure_ascii=False))
         finally:
             server.should_exit = True

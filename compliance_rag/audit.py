@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
+import hashlib
 import re
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -72,10 +73,13 @@ def state(store, db, row):
     if row is None:
         return None
     access = store._access_snapshot(db, row)
+    facts = db.execute("SELECT generation,cards FROM source_fact_sets WHERE source=?", (row["name"],)).fetchone()
     return {"source_etag": access["source_etag"], "source_sha256": row["source_hash"],
         "config_sha256": row["config_hash"], "source_generation": row["generation"],
         "access_etag": access["access_etag"], "access_generation": row["access_generation"],
-        "readers": access["readers"]}
+        "readers": access["readers"], "fact_set_generation": facts["generation"] if facts else 0,
+        "fact_count": len(json.loads(facts["cards"])) if facts else 0,
+        "fact_set_sha256": hashlib.sha256(facts["cards"].encode()).hexdigest() if facts else None}
 
 
 def append(db, *, actor, action, source, revision, before, after):

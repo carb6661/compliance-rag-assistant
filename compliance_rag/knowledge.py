@@ -73,7 +73,7 @@ class KnowledgeStore:
             db.execute("INSERT OR IGNORE INTO settings VALUES ('dimension',?)", (str(self.dimension),))
             db.execute("INSERT OR IGNORE INTO settings VALUES ('schema','1')")
             values = dict(db.execute("SELECT key,value FROM settings"))
-            if values["embedding"] != self.identity or values["dimension"] != str(self.dimension) or values["schema"] not in ("1", "2", "3", "4"):
+            if values["embedding"] != self.identity or values["dimension"] != str(self.dimension) or values["schema"] not in ("1", "2", "3", "4", "5"):
                 raise InputError("index identity/schema mismatch; use a separate database or explicit rebuild")
             if values["schema"] == "1":
                 db.execute("ALTER TABLE sources ADD COLUMN generation INTEGER NOT NULL DEFAULT 0")
@@ -84,6 +84,10 @@ class KnowledgeStore:
                 self._migrate_source_access(db)
             if values["schema"] in ("1", "2", "3"):
                 audit.migrate(db)
+            from . import facts
+            if values["schema"] in ("1", "2", "3", "4"):
+                facts.migrate(db)
+            db.execute("SELECT source,generation,cards,actor_kind,actor_id FROM source_fact_sets LIMIT 0")
             # Existing schema4 must not silently recreate a missing audit ledger.
             db.execute("SELECT seq,revision,at_utc,actor_kind,actor_id,action,source,before_state,after_state "
                        "FROM maintenance_events LIMIT 0")
@@ -178,6 +182,8 @@ class KnowledgeStore:
             if remaining[0] >= 32 or remaining[1] + len(text.encode("utf-8")) > 8*1024*1024 or count+len(texts) > 2000:
                 raise InputError("knowledge store source/byte/chunk budget exceeded")
             before = audit.state(self, db, old)
+            fact_row = db.execute("SELECT cards FROM source_fact_sets WHERE source=?", (source_name,)).fetchone()
+            facts_cleared = len(json.loads(fact_row[0])) if fact_row else 0
             cleared = db.execute("SELECT count(*) FROM source_grants WHERE source=?", (source_name,)).fetchone()[0]
             db.execute("DELETE FROM sources WHERE name=?", (source_name,))
             generation = self._revision(db) + 1
@@ -194,7 +200,8 @@ class KnowledgeStore:
             audit.append(db, actor=actor, action="source_replaced" if old else "source_created",
                 source=source_name, revision=self._revision(db), before=before, after=audit.state(self, db, current))
             return {"status": "indexed", "revision": self._revision(db), "chunks": len(texts),
-                    "source_etag": self._source_etag(current), "source_generation": generation, "reader_grants_cleared": cleared}
+                    "source_etag": self._source_etag(current), "source_generation": generation, "reader_grants_cleared": cleared,
+                    "facts_cleared": facts_cleared}
 
     @staticmethod
     def _revision(db):

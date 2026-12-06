@@ -15,6 +15,7 @@ from .conditions import WriteRejected, from_headers
 from .access import work, read_identity, audit_actor
 from .authorization import ReaderGrant
 from .audit import AuditPageRequest, AuditCapacityError, AuditCursorError
+from . import facts
 
 router = APIRouter()
 LOCK = threading.Lock()
@@ -137,6 +138,29 @@ def replace_access(payload: AccessUpdateRequest, request: Request):
 def audit_events(payload: AuditPageRequest, request: Request):
     with work(request):
         return service(request).store.audit_page(payload)
+
+
+@router.post("/v1/facts/source")
+def source_facts(payload: facts.SourceRequest, request: Request):
+    with work(request):
+        result = facts.read(service(request).store, payload.source_name)
+        if result is None:
+            return JSONResponse({"error": "source not found"}, status_code=404)
+        return JSONResponse(result, headers={"ETag": result["fact_set_etag"]})
+
+
+@router.post("/v1/facts/review")
+def review_facts(payload: facts.ReviewRequest, request: Request):
+    with work(request):
+        result = facts.replace(service(request).store, payload.source_name, payload.cards,
+            condition=from_headers(request.headers, delete=True), actor=audit_actor(request))
+        return JSONResponse(result, headers={"ETag": result["fact_set_etag"]})
+
+
+@router.post("/v1/facts/answer")
+def answer_facts(payload: facts.AnswerRequest, request: Request):
+    with work(request):
+        return facts.answer(service(request).store, payload, identity=read_identity(request))
 
 
 @router.get("/v1/traces/{trace_id}")
