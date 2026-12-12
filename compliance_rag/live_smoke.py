@@ -65,6 +65,10 @@ def main():
                 assert granted.status_code == 200
                 fact_answer = client.post("/v1/facts/answer",json=fact_query,headers=reader_headers)
                 assert fact_answer.json()["answers"][0]["value"] == "180天"
+                duration_query={"scope":payload["scope"],"items":[{"subject":"entry-record","property":"retention","comparison":"fixed-duration"}]}
+                duration_answer=client.post("/v1/facts/answer",json=duration_query,headers=reader_headers)
+                assert duration_answer.json()["answers"][0]["normalized_value"] == {
+                    "schema":"fixed-duration-v1","unit":"second","numerator":"15552000","denominator":"1"}
                 reader_ask = client.post("/v1/ask", json=payload, headers=reader_headers)
                 reader_llm = client.post("/v1/ask", json={**payload, "generation": "llm"}, headers=reader_headers)
                 assert [unauthorized.status_code,denied.status_code,reader_ask.status_code,reader_llm.status_code] == [401,403,200,403]
@@ -99,7 +103,8 @@ def main():
                     "access_statuses":[unauthorized.status_code,denied.status_code,reader_ask.status_code,reader_llm.status_code],
                     "source_acl":{"before_grant":"no_evidence","after_grant":"evidence","after_replacement":"no_evidence"},
                     "maintenance_audit":{"events_after_deletion":5,"actor_from_server":True,"exporter_real_http":True},
-                    "structured_fact":{"before_grant":"fact_not_available","after_grant":"180天","replacement_cards_cleared":updated.json()["facts_cleared"]},
+                    "structured_fact":{"before_grant":"fact_not_available","after_grant":"180天","replacement_cards_cleared":updated.json()["facts_cleared"],
+                        "explicit_fixed_duration_seconds":"15552000"},
                     "latest_source_contains":"181天", "etag_changed":True}, ensure_ascii=False))
         finally:
             server.should_exit = True

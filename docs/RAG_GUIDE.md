@@ -1,4 +1,6 @@
-# 实际使用：持久知识库与可核验问答（0.9）
+# 实际使用：持久知识库与可核验问答（0.10）
+
+0.10可在字段items中显式选择`comparison: fixed-duration`，按固定单位和精确有理数比较，不改原文/值/卡片；默认literal、数据库schema5及原客户端响应保持。[完整语法与拒答边界](DURATION_COMPARISON.md)，`python -X utf8 -m compliance_rag.durations_demo`运行新合成对照。该模式不解释日历/上下限条件，不能代替人工语义核验；原自由问答质量缺口不变。
 
 0.9新增[显式字段证据模式](STRUCTURED_FACTS.md)：`/v1/facts/source`、`/v1/facts/review`仅维护者，`/v1/facts/answer`可由获来源授权的查询者调用；任何必需字段缺失或字面冲突均整组拒答。标记集合用独立If-Match、同事务审计，正文/配置换版清除。schema5只新增空表，不自动标记旧资料，先停旧写者并备份。`python -X utf8 -m compliance_rag.facts_demo`可独立复现；它不接LLM、不处理自然语言映射，不改变旧18题质量门禁失败。
 

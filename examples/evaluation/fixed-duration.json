@@ -1,0 +1,30 @@
+{
+  "format": "fixed-duration-demo-v1",
+  "transport": "in-process-asgi+real-sqlite",
+  "real_llm": false,
+  "annotation": "ai-assisted-synthetic-plan-not-independent-human-review",
+  "literal_default": "fact_conflict",
+  "explicit_policy_status": "supported",
+  "canonical_seconds": [
+    {
+      "schema": "fixed-duration-v1",
+      "unit": "second",
+      "numerator": "259200",
+      "denominator": "1"
+    },
+    {
+      "schema": "fixed-duration-v1",
+      "unit": "second",
+      "numerator": "5400",
+      "denominator": "1"
+    }
+  ],
+  "original_wait_values": [
+    "3天",
+    "72小时"
+  ],
+  "hidden_calendar_value_ignored": true,
+  "authorized_calendar_value": "fact_value_not_comparable",
+  "partial_values_published": 0,
+  "limits": "Explicit fixed 24-hour days only; no calendar/business time, conditions, NL mapping or independent semantic truth."
+}

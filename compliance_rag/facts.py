@@ -1,13 +1,15 @@
 """Explicit evidence slots marked by an operator, not natural-language entailment or gold labels."""
 import json
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator, field_validator
 
 from . import audit
 from .authorization import ReadIdentity
 from .conditions import require_condition, WriteRejected
 from .knowledge import Scope
 from .parser import InputError, canonical_json, sha, source_label
+from .durations import fixed_seconds, normalized
 
 
 class Strict(BaseModel):
@@ -34,9 +36,19 @@ class CardInput(Slot):
         return self
 
 
+class AnswerItem(Slot):
+    comparison: Literal["literal", "fixed-duration"] = "literal"
+
+
 class AnswerRequest(Strict):
     scope: Scope
-    items: list[Slot] = Field(min_length=1, max_length=5)
+    items: list[AnswerItem] = Field(min_length=1, max_length=5)
+
+    @field_validator("items", mode="before")
+    @classmethod
+    def legacy_slot_objects(cls, value):
+        # Preserve the former trusted Python SDK input, as well as ordinary HTTP dicts.
+        return [item.model_dump() if type(item) is Slot else item for item in value] if isinstance(value, list) else value
 
     @model_validator(mode="after")
     def unique(self):
@@ -155,12 +167,20 @@ def answer(store, request, *, identity=None):
         selected = [c for c in scoped if (c["subject"],c["property"]) == (item.subject,item.property)]
         if not selected:
             break
-        if len({c["value"] for c in selected}) != 1:
+        try:
+            values = {fixed_seconds(c["value"]) for c in selected} if item.comparison == "fixed-duration" else {c["value"] for c in selected}
+        except ValueError:
+            result["reason"] = "fact_value_not_comparable"
+            break
+        if len(values) != 1:
             result["reason"] = "fact_conflict"
             break
         selected = sorted(selected, key=lambda c: (c["source"], c["card_id"]))[:5]
         used.extend(selected)
-        answers.append({**item.model_dump(), "value": selected[0]["value"], "citations": selected})
+        entry = {**item.model_dump(exclude={"comparison"}), "value": selected[0]["value"], "citations": selected}
+        if item.comparison == "fixed-duration":
+            entry.update(comparison="fixed-duration", normalized_value=normalized(next(iter(values))))
+        answers.append(entry)
     else:
         result.update(status="supported", reason="reviewed_fact_evidence", answers=answers)
     check = {"revision": revision, "hits": [{"metadata": {"来源文件": c["source"]}} for c in used]}
