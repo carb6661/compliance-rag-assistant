@@ -4,6 +4,8 @@
 
 Windows/Python3.12.8完整 **538项通过**（57.95秒），原479项保留，新增59项；pip check无冲突，无新增依赖。应用0.10.0，schema5/parser0.1.0保持，无资料迁移或旧卡/ETag/审计改写；仅操作临时合成库。
 
+[功能提交CI](https://github.com/carb6661/compliance-rag-assistant/actions/runs/48965755343)对应`a88e3ea1a9569911e91b01d087707b436ad4b8b3`：Windows/Linux × Python3.11/3.12/3.13六组全部成功，逐项日志均538 passed、pip check通过，新durations_demo、真实HTTP和原业务演示通过。基础CI不下载BGE或调用LLM；旧18题诊断仍明确quality_gate=FAILED及相同6题，不把代码测试通过当作语义质量门禁通过。
+
 - [新轨道样本](../examples/facts/duration-policy.md)/[固定报告](../examples/evaluation/fixed-duration.json)真实SQLite+ASGI：72小时/3天默认literal冲突，显式策略精确259200秒；90分钟/1.5小时精确5400秒；引用和值保留原表达。隐藏1月来源不影响可读数据，授权后fact_value_not_comparable，整组无部分值。计划AI辅助原创，不是独立人工或真实标准评测。
 - 59项专项覆盖5固定单位/小数/零/前导零/最大有理数、29组非法类型或日历/上下限/指数/空白/Unicode/超限输入；0.1秒与0.100001秒不近似合并，分子377999999999999622以字符串往返JSON不丢位。
 - 证明旧literal四字段响应及Slot对象SDK输入保持；同一请求可选不同策略、同字段重复策略拒绝；第6授权候选不能被引用上限隐藏；不可比较第二字段清空第一字段派生结果，发布前撤标也清空。查询前后标记集合、ETag、revision和审计相同。
