@@ -8,6 +8,8 @@ __pycache__/
 .pytest_cache/
 *.py[cod]
 private-docs/
+private-backups/
+private-recovery/
 output/
 .env
 .env.*

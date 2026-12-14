@@ -1,4 +1,6 @@
-# 实际使用：持久知识库与可核验问答（0.10）
+# 实际使用：持久知识库与可核验问答（0.11）
+
+新增[一致快照、私有校验与保守恢复手册](RECOVERY.md)。`python -X utf8 -m compliance_rag.recovery_demo`仅在临时合成库验证恢复后的旧权限及草稿边界，实际CLI使用新目录，不覆盖旧库。恢复后来源读ACL/字段标记需重新审阅，外部策略与模型身份需人工核对；勿直接启动bundle或staging库。本轮schema5、既有问答合同保持，无真实资料迁移或LLM效果声明。
 
 0.10可在字段items中显式选择`comparison: fixed-duration`，按固定单位和精确有理数比较，不改原文/值/卡片；默认literal、数据库schema5及原客户端响应保持。[完整语法与拒答边界](DURATION_COMPARISON.md)，`python -X utf8 -m compliance_rag.durations_demo`运行新合成对照。该模式不解释日历/上下限条件，不能代替人工语义核验；原自由问答质量缺口不变。
 

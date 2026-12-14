@@ -3,9 +3,13 @@
 [![Tests](https://github.com/carb6661/compliance-rag-assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/carb6661/compliance-rag-assistant/actions/workflows/tests.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-**0.10：显式固定时长比较。72小时与3天可按精确有理数对齐，原值/引用保持原样；默认仍按字面比较。**
+**0.11：私有知识库备份与失败关闭恢复。保留原文/块/向量及维护历史，恢复时切换instance、清空旧ACL/字段标记，重新审核后开放。**
 
-本轮处理多来源单位表达造成的假冲突：每字段可明确请求`comparison: fixed-duration`，把完整标记值按有界语法换算成精确有理数秒，原quote/value不改写；所有授权候选先比较，再限制引用数量。月/年/工作日/上下限表达等不比较，任一字段不可比较则整组空answers。详见[语法、API、例子与限制](docs/DURATION_COMPARISON.md)及[新合成报告](examples/evaluation/fixed-duration.json)。完整538项本地测试、真实回环HTTP与原RAG能力回归通过。
+本轮补知识维护的恢复闭环：SQLite一致快照包含已提交WAL，严格manifest/摘要/结构/外键/历史核验，恢复只写全新私有目录；新身份使旧来源/ACL/字段ETag及审计游标失效，恢复事件与清权同事务，最后才发布可启动库。[详细运行与人工切换手册](docs/RECOVERY.md)包含故障处理和权限边界，[合成报告](examples/evaluation/private-recovery.json)复现备份后撤权、恢复拒绝旧草稿和重新审阅。没有新增HTTP恢复接口、schema迁移或真实资料外传。
+
+这是可信本地管理员工具。bundle含完整私有资料和授权摘要，不是公开示例或陌生数据库导入器；SHA-256不是签名，没有加密、自动隔离旧服务/选主、硬RPO/RTO或掉电持久保证。维护者/可信本地读取仍可访问全库；API身份策略需另行复核。满10,000事件仍拒绝恢复新增事件，不绕过审计上限。
+
+0.10仍保留每字段显式`comparison: fixed-duration`：完整标记值按有界语法换算精确秒，原quote/value不改写；所有授权候选先比较，再限制引用数量。月/年/工作日/上下限表达等不比较，任一字段不可比较则整组空answers。[语法/API与限制](docs/DURATION_COMPARISON.md)及[单位对照报告](examples/evaluation/fixed-duration.json)保留。
 
 **这是操作者标记的显式字段查询，不是自然语言理解或事实真伪证明。** 维护者可能标错字段/否定句，系统不验证语义蕴含；新模式不调用LLM、不把旧评测gold或题目关键词装入线上。自由问答`/v1/ask`保持原样，不能用新模式的确定性演示冒充自由问答准确率提升。
 
@@ -13,7 +17,7 @@
 
 0.3条件维护、0.4角色/租约、0.5来源ACL、0.6生成预算、0.7评测、0.8事务维护事件继续保留。0.9升级schema5，新增空标记表，不自动审核旧资料，迁移保留原来源/ACL ETag、向量/revision和审计边界；先停旧写者并私有备份。标记变更也受审计10,000事件上限约束，满后实际写入失败回滚。无自动归档、真实IdP、租户、全请求硬截止或费用预算，仍限单worker回环。
 
-0.7新合成18题的事实/拒答合同继续回归：完整事实引用10/10、无答案仅拒2/8，**6题不充分返回和质量门禁失败未被本轮审计功能修复**。[评测方法](docs/QUALITY_EVALUATION.md)及[历史逐题报告](examples/evaluation/quote-quality.json)保留，标注AI辅助原创、非独立人工盲测。真实LLM尚未联调，协议模拟与真实BGE分开报告。
+0.7新合成18题的事实/拒答合同继续回归：完整事实引用10/10、无答案仅拒2/8，**6题不充分返回和质量门禁失败仍保留**。[评测方法](docs/QUALITY_EVALUATION.md)及[历史逐题报告](examples/evaluation/quote-quality.json)保留，标注AI辅助原创、非独立人工盲测。真实LLM尚未联调，协议模拟与真实BGE分开报告。
 
 使用 Python、FastAPI、SQLite 和 LangChain Document，在原有标题层级入库上补齐资料导入、持久查询、更新/删除、范围过滤、BM25/真实中文向量/RRF检索、证据回答、引用校验与追踪。适合安全工程师先定位资料依据、再人工核验的私有本地工作流。
 
@@ -21,6 +25,7 @@
 
 ## 本次做深了什么
 
+- 知识库可以演练恢复：真实WAL快照、摘要/结构/历史检查、全新目录和同事务恢复事件；新instance与ACL/标记重审避免旧权限、旧草稿复活。
 - 单位比较有明确合同：严格非负十进制+秒/分钟/小时/天/周，不抽取句中数字、不近似月/年，Fraction全程不经过float；有理数分子/分母用字符串返回，避免客户端精度丢失。
 - 显式字段必须全部有依据：最多5字段，任何缺失/字面冲突都返回空answers；不是选一段相近原文就判问题已回答。
 - 标记接入真实来源生命周期：独立集合ETag防覆盖/ABA，正文或配置换版清除旧标记，标记/revision/审计同事务，发布前撤权/取消标记丢弃旧值。
@@ -53,6 +58,7 @@ python -X utf8 -m compliance_rag.generation_demo
 python -X utf8 -m compliance_rag.audit_demo
 python -X utf8 -m compliance_rag.facts_demo
 python -X utf8 -m compliance_rag.durations_demo
+python -X utf8 -m compliance_rag.recovery_demo
 ```
 
 以上命令使用临时资料库，自动验证后退出。手动启动API请先按[权限指南](docs/ACCESS_CONTROL.md)在本机初始化随机令牌、加载服务端摘要策略，再用维护令牌运行 `examples/rag_api_client.py`；已有来源即停止且不覆盖。查询v2第三级进入记录返回含“180天”的原文与来源区间，数字只是虚构练习。模型配置仍仅服务端，不公开令牌或真实标准。

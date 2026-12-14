@@ -1,0 +1,21 @@
+{
+  "format": "private-recovery-demo-v1",
+  "transport": "in-process-asgi+real-sqlite",
+  "real_llm": false,
+  "data": "ai-assisted-original-synthetic-policy-and-review-plan",
+  "backup_revision": 3,
+  "live_revision_after_backup": 4,
+  "recovered_revision_before_review": 4,
+  "old_grants_cleared": 1,
+  "old_fact_sets_cleared": 1,
+  "source_and_chunks_preserved": true,
+  "instance_epoch_rotated": true,
+  "stale_source_acl_facts_statuses": [412, 412, 412],
+  "old_audit_cursor_status": 409,
+  "before_reapproval": "fact_not_available",
+  "grant_alone_revives_facts": false,
+  "after_explicit_review_value": "21天",
+  "history_actions": ["source_created", "source_facts_replaced", "source_access_replaced", "store_recovered", "source_access_replaced", "source_facts_replaced"],
+  "backup_unchanged": true,
+  "limits": "Operator-trusted private bundles; no encryption, automatic fencing/failover, hard RPO/RTO or semantic quality claim."
+}

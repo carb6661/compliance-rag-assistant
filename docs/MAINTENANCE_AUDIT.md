@@ -1,5 +1,7 @@
 # 0.8：资料维护与审计证据同事务提交
 
+0.11的[私有恢复](RECOVERY.md)会在新候选库增加一条local `store_recovered`事件，关联备份摘要与前后instance/清除计数；保留旧历史并清空旧读ACL/字段集合/trace。事件失败和清权一起回滚，新canonical库不发布。10,000上限仍适用，满额恢复失败，不提供清审计或自动归档；正式保留/归档缺口仍在。
+
 0.9继续沿用本页机制，schema5新增[字段标记集合](STRUCTURED_FACTS.md)；实际集合替换记第五类`source_facts_replaced`事件，前后状态新增集合generation/数量/摘要，不记录quote/value。原四类演示仍保留，真实HTTP集成因增加标记步骤会产生5事件。审计容量、导出和非WORM边界不变。
 
 ## 背景与业务问题
