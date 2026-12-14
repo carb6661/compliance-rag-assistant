@@ -2,7 +2,9 @@
 
 ## 0.11：私有快照与保守恢复（2026-12-14）
 
-Windows/Python3.12.8完整 **584项通过**（142.55秒），原538项保留，新增46项；pip check无冲突，无新增依赖。应用0.11.0，schema5/parser0.1.0及原线上问答合同不变；仅在临时原创合成库恢复，未打开/迁移用户私有资料库。CI链接在发布后追加，以下首先是实际本机证据。
+Windows/Python3.12.8完整 **584项通过**（142.55秒），原538项保留，新增46项；pip check无冲突，无新增依赖。应用0.11.0，schema5/parser0.1.0及原线上问答合同不变；仅在临时原创合成库恢复，未打开/迁移用户私有资料库。
+
+[功能CI](https://github.com/carb6661/compliance-rag-assistant/actions/runs/49270949487)对应`b97338927a9abc0b86871f3894e36545c0a80083`：Windows/Linux × Python3.11/3.12/3.13六组全部成功，实际日志每组584 passed、pip check通过，新recovery_demo及原真实HTTP/业务演示通过。18题诊断明确quality_gate=FAILED与相同6题；绿色Tests仅验证工程/报告复现，不能写成问答质量达标。基础CI不装可选BGE或调用真实LLM，真实BGE为下述本地独立验证。
 
 - [固定业务报告](../examples/evaluation/private-recovery.json)：实际SQLite/ASGI将备份revision3恢复为新instance的revision4，原库备份后撤权也为revision4；读ACL/字段集合各清1组，三个旧标签412、旧审计游标409。重授ACL仍无字段答案，再显式审阅后返回21天；6条历史包含原3事件、恢复及新2次审核，原bundle不变。AI辅助原创材料/标记计划，非独立人工审核或LLM。
 - 真实WAL夹具固定未checkpoint提交进入备份，复制进度期间再提交被排除；另有未提交revision999排除。表级比对原设置/来源/块/读ACL/字段/trace/事件，备份过程不调用会建表/迁移的KnowledgeStore；恢复保留来源/块/向量字节与历史，删除当前授权/字段/trace、轮换instance并追加恢复事件。
