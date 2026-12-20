@@ -1,6 +1,6 @@
 """Explicit evidence slots marked by an operator, not natural-language entailment or gold labels."""
 import json
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator, field_validator
 
@@ -14,6 +14,9 @@ from .durations import fixed_seconds, normalized
 
 class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+
+
+ConditionKey = Annotated[str, Field(pattern=r"^[a-z][a-z0-9-]{0,63}$")]
 
 
 class Slot(Strict):
@@ -38,6 +41,26 @@ class CardInput(Slot):
 
 class AnswerItem(Slot):
     comparison: Literal["literal", "fixed-duration"] = "literal"
+    condition_key: ConditionKey | None = None
+
+
+class ConditionMark(Strict):
+    key: ConditionKey
+    start_char: int = Field(ge=0, le=1048576)
+    end_char: int = Field(ge=1, le=1048576)
+
+
+class ConditionedCardInput(CardInput):
+    condition: ConditionMark
+
+    @model_validator(mode="after")
+    def condition_interval(self):
+        mark = self.condition
+        if not (self.start_char <= mark.start_char < mark.end_char <= self.end_char
+                and mark.end_char-mark.start_char <= 256
+                and (mark.end_char <= self.value_start_char or self.value_end_char <= mark.start_char)):
+            raise ValueError("condition must be a separate span inside the evidence quote")
+        return self
 
 
 class AnswerRequest(Strict):
@@ -67,7 +90,7 @@ class SourceRequest(Strict):
 
 
 class ReviewRequest(SourceRequest):
-    cards: list[CardInput] = Field(max_length=20)
+    cards: list[ConditionedCardInput | CardInput] = Field(max_length=20)
 
 
 def migrate(db):
@@ -124,6 +147,12 @@ def replace(store, name, cards, *, condition=None, actor=None):
                     "security_level": meta["安全级别"], "security_class": meta["安全类"]},
                 "start_line": text[:item.start_char].count("\n")+1,
                 "end_line": text[:item.end_char-1].count("\n")+1}
+            if isinstance(item, ConditionedCardInput):
+                condition = item.condition
+                condition_text = text[condition.start_char:condition.end_char]
+                if not condition_text or not condition_text.strip() or condition_text != condition_text.strip():
+                    raise InputError("blank or padded condition span")
+                card["condition"]["text"] = condition_text
             card["card_id"] = sha(canonical_json(card).encode("utf-8"))
             built.append(card)
         built.sort(key=lambda c: c["card_id"])
@@ -165,6 +194,16 @@ def answer(store, request, *, identity=None):
     answers, used = [], []
     for item in request.items:
         selected = [c for c in scoped if (c["subject"],c["property"]) == (item.subject,item.property)]
+        if item.condition_key is None:
+            if any("condition" in c for c in selected):
+                result["reason"] = "fact_condition_required"
+                break
+        else:
+            selected = [c for c in selected if "condition" in c and c["condition"]["key"] == item.condition_key]
+            # Same operator key and same numeric value still cannot reconcile different qualifiers.
+            if len({c["condition"]["text"] for c in selected}) > 1:
+                result["reason"] = "fact_condition_conflict"
+                break
         if not selected:
             break
         try:
@@ -177,7 +216,9 @@ def answer(store, request, *, identity=None):
             break
         selected = sorted(selected, key=lambda c: (c["source"], c["card_id"]))[:5]
         used.extend(selected)
-        entry = {**item.model_dump(exclude={"comparison"}), "value": selected[0]["value"], "citations": selected}
+        entry = {**item.model_dump(exclude={"comparison", "condition_key"}), "value": selected[0]["value"], "citations": selected}
+        if item.condition_key is not None:
+            entry["condition_key"] = item.condition_key
         if item.comparison == "fixed-duration":
             entry.update(comparison="fixed-duration", normalized_value=normalized(next(iter(values))))
         answers.append(entry)

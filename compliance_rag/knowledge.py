@@ -17,6 +17,8 @@ from .parser import sha
 from .authorization import ReadIdentity, validated_grants
 from . import audit
 
+SCHEMA_VERSION = "6"
+
 
 class Scope(StrictModel):
     standard_code: str = Field(min_length=1, max_length=128)
@@ -73,7 +75,7 @@ class KnowledgeStore:
             db.execute("INSERT OR IGNORE INTO settings VALUES ('dimension',?)", (str(self.dimension),))
             db.execute("INSERT OR IGNORE INTO settings VALUES ('schema','1')")
             values = dict(db.execute("SELECT key,value FROM settings"))
-            if values["embedding"] != self.identity or values["dimension"] != str(self.dimension) or values["schema"] not in ("1", "2", "3", "4", "5"):
+            if values["embedding"] != self.identity or values["dimension"] != str(self.dimension) or values["schema"] not in ("1", "2", "3", "4", "5", SCHEMA_VERSION):
                 raise InputError("index identity/schema mismatch; use a separate database or explicit rebuild")
             if values["schema"] == "1":
                 db.execute("ALTER TABLE sources ADD COLUMN generation INTEGER NOT NULL DEFAULT 0")
@@ -102,6 +104,9 @@ class KnowledgeStore:
             if instance is None or len(instance[0]) != 32 or any(c not in "0123456789abcdef" for c in instance[0]):
                 raise InputError("invalid knowledge store instance identity")
             self.instance_id = instance[0]
+            # Old binaries cannot interpret condition-bearing cards and must not open this store.
+            if values["schema"] != SCHEMA_VERSION:
+                db.execute("UPDATE settings SET value=? WHERE key='schema'", (SCHEMA_VERSION,))
 
     @staticmethod
     def _migrate_source_access(db):

@@ -1,0 +1,23 @@
+{
+  "format": "fact-context-demo-v1",
+  "transport": "in-process-asgi+real-sqlite",
+  "data": "ai-assisted-original-synthetic-policy-and-annotation-plan",
+  "real_llm": false,
+  "before_condition_review": "fact_conflict",
+  "missing_condition": "fact_condition_required",
+  "partial_values_published": 0,
+  "unknown_condition": "fact_not_available",
+  "explicit_context_results": {
+    "planned-drill": {
+      "value": "72小时",
+      "condition_text": "当处于计划演练模式时",
+      "seconds": "259200"
+    },
+    "offline-replacement": {
+      "value": "6小时",
+      "condition_text": "当处于离线替换模式时",
+      "seconds": "21600"
+    }
+  },
+  "unmarked_field_unchanged": true
+}

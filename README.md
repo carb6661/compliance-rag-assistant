@@ -3,9 +3,13 @@
 [![Tests](https://github.com/carb6661/compliance-rag-assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/carb6661/compliance-rag-assistant/actions/workflows/tests.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-**0.11：私有知识库备份与失败关闭恢复。保留原文/块/向量及维护历史，恢复时切换instance、清空旧ACL/字段标记，重新审核后开放。**
+**0.12：条件化字段证据。** 同一个字段在计划演练和离线替换时可以有不同取值。审核员标记条件原文的坐标，查询者显式指定条件键；省略已标条件、同键的条件原文冲突、字段缺少依据时，整组拒答。详见[接口、复现与升级步骤](docs/FACT_CONTEXT.md)与[合成报告](examples/evaluation/fact-context.json)。复现：`python -X utf8 -m compliance_rag.fact_context_demo`。
 
-本轮补知识维护的恢复闭环：SQLite一致快照包含已提交WAL，严格manifest/摘要/结构/外键/历史核验，恢复只写全新私有目录；新身份使旧来源/ACL/字段ETag及审计游标失效，恢复事件与清权同事务，最后才发布可启动库。[详细运行与人工切换手册](docs/RECOVERY.md)包含故障处理和权限边界，[合成报告](examples/evaluation/private-recovery.json)复现备份后撤权、恢复拒绝旧草稿和重新审阅。完整584项本地测试与[六组跨平台CI](https://github.com/carb6661/compliance-rag-assistant/actions/runs/49270949487)通过，真实本地BGE另验恢复前后向量/三模式授权。没有新增HTTP恢复接口、schema迁移或真实资料外传。
+升级到schema6前停掉所有旧读写进程并私有备份。升级不重写旧卡片，不自动推断条件，也不改变自由问答；旧版本不能重新打开schema6库。
+
+[验证记录](docs/VALIDATION.md)：本地603项测试通过，含19项条件证据专项；真实本地BGE另做原恢复与ACL回归。
+
+0.11的知识库恢复流程继续保留：SQLite一致快照包含已提交WAL，严格manifest/摘要/结构/外键/历史核验，恢复只写全新私有目录；新身份使旧标签和游标失效，恢复事件与清权同事务。[恢复手册](docs/RECOVERY.md)和[合成报告](examples/evaluation/private-recovery.json)记录切换、故障与重新审阅验证。
 
 这是可信本地管理员工具。bundle含完整私有资料和授权摘要，不是公开示例或陌生数据库导入器；SHA-256不是签名，没有加密、自动隔离旧服务/选主、硬RPO/RTO或掉电持久保证。维护者/可信本地读取仍可访问全库；API身份策略需另行复核。满10,000事件仍拒绝恢复新增事件，不绕过审计上限。
 
@@ -13,7 +17,7 @@
 
 **这是操作者标记的显式字段查询，不是自然语言理解或事实真伪证明。** 维护者可能标错字段/否定句，系统不验证语义蕴含；新模式不调用LLM、不把旧评测gold或题目关键词装入线上。自由问答`/v1/ask`保持原样，不能用新模式的确定性演示冒充自由问答准确率提升。
 
-0.10的天仅指固定24小时，不是任意日历、时区或法规语义的一天。若操作者从“至少3天”中只标记“3天”，程序不会补回遗漏条件；数量相同不证明两条要求等价。默认literal仍将72小时/3天视为不同字符串，新策略必须显式选择。数据库保持schema5，旧卡/ETag/审计不重写，无新依赖或数据迁移。
+0.10的天仅指固定24小时，不是任意日历、时区或法规语义的一天。若操作者从“至少3天”中只标记“3天”，程序不会补回遗漏条件；数量相同不证明两条要求等价。默认literal仍将72小时/3天视为不同字符串，定长比较必须显式选择。
 
 0.3条件维护、0.4角色/租约、0.5来源ACL、0.6生成预算、0.7评测、0.8事务维护事件继续保留。0.9升级schema5，新增空标记表，不自动审核旧资料，迁移保留原来源/ACL ETag、向量/revision和审计边界；先停旧写者并私有备份。标记变更也受审计10,000事件上限约束，满后实际写入失败回滚。无自动归档、真实IdP、租户、全请求硬截止或费用预算，仍限单worker回环。
 

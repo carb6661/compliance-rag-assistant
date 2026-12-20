@@ -33,7 +33,7 @@ class Strict(BaseModel):
 
 
 class Snapshot(Strict):
-    schema_version: Literal["5"]
+    schema_version: Literal["5", "6"]
     instance_id: str = Field(pattern=r"^[a-f0-9]{32}$")
     revision: int = Field(ge=0, lt=2**63-1)
     embedding: str = Field(min_length=1, max_length=1024)

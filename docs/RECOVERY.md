@@ -1,5 +1,7 @@
 # 私有资料库备份与失败关闭恢复（0.11）
 
+0.12起当前库为schema6，备份、校验和保守恢复仍支持schema5与6。恢复文件保留备份数据库的schema，应用按[条件证据升级](FACT_CONTEXT.md#升级与局限)处理旧版。两种恢复均清空旧审批，不跟着恢复条件标记。
+
 ## 背景与业务目标
 
 合规资料库不仅包含原文和向量，还保存读者授权、字段标记、条件维护标签与历史事件。只复制一个运行中的SQLite主文件，可能漏掉WAL中的提交；把旧备份原样上线，又可能复活后来撤销的读ACL、过期标记与旧维护草稿。可查到答案不等于恢复了安全状态。
@@ -39,11 +41,11 @@ flowchart LR
 
 bundle必须恰有`knowledge.sqlite3`和`manifest.json`两个普通文件，不接受sidecar、额外文件、最终路径symlink或从manifest指定路径。manifest最多16KiB，严格字段/类型/重复键检查；包含应用版本、UTC时间、数据库字节与SHA-256、schema/instance/revision/embedding身份、各表计数及审计起点/上界。它不包含源路径、正文或令牌，仍须私有保管。
 
-校验检查数据库`integrity_check`/`foreign_key_check`、当前schema5、必需列/表、无额外表/trigger/view、资源计数和`audit_start_revision+1..revision`的完整提交事件序列，再比对manifest。只支持本应用生成且受信的bundle；并非恶意SQLite解析沙箱、来源真实性认证或每个卡片/向量的语义审核。完整修改数据库并同步修改manifest的管理员不在摘要的防护范围内。
+校验检查数据库`integrity_check`/`foreign_key_check`、受支持的schema5或6、必需列/表、无额外表/trigger/view、资源计数和`audit_start_revision+1..revision`的完整提交事件序列，再比对manifest。只支持本应用生成且受信的bundle；并非恶意SQLite解析沙箱、来源真实性认证或每个卡片/向量的语义审核。完整修改数据库并同步修改manifest的管理员不在摘要的防护范围内。
 
 ## 可复现使用
 
-按[README安装](../README.md)基础依赖，在项目根目录执行。以下路径全部为示例；`--db`必须替换成自己的现有schema5库。先为父目录配置私有权限，创建父目录；`--out`的最后一级必须不存在，已有空目录也拒绝。
+按[README安装](../README.md)基础依赖，在项目根目录执行。以下路径全部为示例；`--db`必须替换成自己的现有schema5或6库。先为父目录配置私有权限，创建父目录；`--out`的最后一级必须不存在，已有空目录也拒绝。
 
 ```bash
 python -c "from pathlib import Path; Path('output').mkdir(exist_ok=True)"

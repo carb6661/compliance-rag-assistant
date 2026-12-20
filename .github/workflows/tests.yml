@@ -36,6 +36,7 @@ jobs:
       - run: python -X utf8 -m compliance_rag.facts_demo
       - run: python -X utf8 -m compliance_rag.durations_demo
       - run: python -X utf8 -m compliance_rag.recovery_demo
+      - run: python -X utf8 -m compliance_rag.fact_context_demo
       - name: Reproduce quote-quality diagnostic (quality gate is expected to fail)
         shell: python
         run: |
