@@ -1,5 +1,16 @@
 # 验证记录
 
+## 0.13 双人校对评测标注（2026-12-21）
+
+Windows/Python 3.12.8 完整623项通过，新增20项（132.12秒）。pip check通过。隔离构建生成 `compliance_rag_assistant-0.13.0-py3-none-any.whl`，从wheel导入新CLI后可复现同一核验报告。原Uvicorn回环HTTP通过。
+
+- [五题校对报告](../examples/evaluation/quote-review.json)由CLI实际产生，`--gate` 退出3。两份AI辅助模拟提交留下1题已接受、1题待定、1题答拒分歧、1题证据分歧和1题草稿分歧。归档目录应选90天的引用，草稿用了交接记录的45天。程序把这一项交回组织者处理。
+- [专项](../tests/test_quality_review.py)覆盖正确意见、错包摘要、重复审阅标识或题号、缺题、伪造和跨范围锚点、重叠重复引文、备选证据与全事实区别、草稿修订、输出不覆盖及隐私回显。私有来源分类用同一合成材料模拟，真实本地抽取走现有SQLite问答，验证来源元数据及LLM分支在读取服务配置前停止。
+- 拟公开119个文件运行Local Secret Scanner。11个既有匹配为随机生成、配置或环境字段引用和合成变量，逐项核对未见实际凭据。新增公开资料为原创合成手册及练习标注，MIT与.gitignore保留。Workflow Trust Auditor静态规则子集为0发现，工作流新增实际CLI报告和退出码复现。
+- [工程CI](https://github.com/carb6661/compliance-rag-assistant/actions/workflows/tests.yml)同时回归旧18题门禁。双人核验检验标签一致性；独立人工审阅准确性、实际生成服务及原问答无答案拒答仍需单独验证。私有校对仅使用临时合成资料。
+
+[操作与边界](QUALITY_REVIEW.md) · [技术复盘和简历模板](PROJECT_STORY.md)
+
 ## 0.12：条件化字段证据（2026-12-20）
 
 Windows/Python3.12.8完整 **603项通过**（146.47秒），584项保留，新增19项；pip check无冲突，无新增依赖。只用临时合成库，未打开或迁移用户私有库。[工程CI](https://github.com/carb6661/compliance-rag-assistant/actions/workflows/tests.yml)包括全部测试、新演示与原诊断。

@@ -1,0 +1,43 @@
+{
+  "format": "quote-review-report-v1",
+  "packet_sha256": "e24e1fd41296af140a8a86245f5db4af213b9806a480804b95a8c21f12d267ac",
+  "draft_suite_sha256": "5299601f1895926657f2ffdbc0cdf9d9347ba4e6458acefd4ccfab4a4958b0ae",
+  "review_sha256": [
+    "0f72526dc4f0fb25b7cecf2c2507e7134e88bf90afd7550b3c5c5b4878cec623",
+    "3f6512253d58a8e2cf73f1a12cb6a27c8372fe92c5ad5d9c801d6002dafcffcd"
+  ],
+  "source_origin": "ai-assisted-original-synthetic-not-independent-human-labels",
+  "origin": "synthetic-exercise",
+  "counts": {
+    "accepted": 1,
+    "needs_review": 1,
+    "answerability_disagreement": 1,
+    "anchor_disagreement": 1,
+    "draft_mismatch": 1
+  },
+  "cases": [
+    {
+      "id": "record-days",
+      "decision": "accepted"
+    },
+    {
+      "id": "directory-days",
+      "decision": "draft_mismatch"
+    },
+    {
+      "id": "cipher",
+      "decision": "answerability_disagreement"
+    },
+    {
+      "id": "seal-fields",
+      "decision": "anchor_disagreement"
+    },
+    {
+      "id": "replay-reviewer",
+      "decision": "needs_review"
+    }
+  ],
+  "gate": {
+    "passed": false
+  }
+}

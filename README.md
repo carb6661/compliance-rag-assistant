@@ -3,7 +3,11 @@
 [![Tests](https://github.com/carb6661/compliance-rag-assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/carb6661/compliance-rag-assistant/actions/workflows/tests.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-**0.12：条件化字段证据。** 同一个字段在计划演练和离线替换时可以有不同取值。审核员标记条件原文的坐标，查询者显式指定条件键；省略已标条件、同键的条件原文冲突、字段缺少依据时，整组拒答。详见[接口、复现与升级步骤](docs/FACT_CONTEXT.md)与[合成报告](examples/evaluation/fact-context.json)。复现：`python -X utf8 -m compliance_rag.fact_context_demo`。
+**0.13支持离线双人校对评测标注。** 导出只含问题和来源清单的审阅包，收集两份标注，逐题核对答拒判断、范围及原文锚点。潮池合成实验中，两份模拟标注发现草稿把45天套到90天的目录条款，并留下另外三种待处理意见。[操作与复现](docs/QUALITY_REVIEW.md) · [五题报告](examples/evaluation/quote-review.json)
+
+本地623项测试通过，含20项新增专项，wheel构建及其CLI通过复现验证。校对样例为AI辅助模拟提交，独立人工审阅由资料负责人组织。[验证记录](docs/VALIDATION.md)
+
+**0.12支持条件化字段证据。** 同一字段支持按运维条件查询。服务端绑定条件原文坐标，遇到漏选、同键原文冲突或缺少依据时整组拒答。[接口、复现与升级步骤](docs/FACT_CONTEXT.md) · [合成报告](examples/evaluation/fact-context.json)
 
 升级到schema6前停掉所有旧读写进程并私有备份。升级不重写旧卡片，不自动推断条件，也不改变自由问答；旧版本不能重新打开schema6库。
 

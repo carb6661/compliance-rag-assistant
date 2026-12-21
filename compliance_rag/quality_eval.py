@@ -25,6 +25,7 @@ from .parser import canonical_json, normalize_text, sha
 DEFAULT_SUITE = Path(__file__).resolve().parent.parent / "examples/quality/suite.json"
 SEMANTIC_REFUSALS = {"no_evidence", "model_abstained"}
 ANSWER_PREFIX = "以下为所选范围内的原文证据，不构成测评结论：\n"
+SYNTHETIC_AUTHORSHIP = "ai-assisted-original-synthetic-not-independent-human-labels"
 
 
 class Record(BaseModel):
@@ -67,7 +68,7 @@ class Case(Record):
 class Suite(Record):
     format: Literal["quote-eval-v1"]
     id: str = Field(pattern=r"^[a-z0-9-]{1,64}$")
-    authorship: Literal["ai-assisted-original-synthetic-not-independent-human-labels"]
+    authorship: Literal["ai-assisted-original-synthetic-not-independent-human-labels", "operator-supplied-authorized-draft"]
     standard_name: str = Field(min_length=1, max_length=256)
     sources: list[Source] = Field(min_length=1, max_length=16)
     cases: list[Case] = Field(min_length=2, max_length=128)
@@ -105,6 +106,18 @@ def in_scope(source_scope, query_scope):
         and (query_scope.security_class is None or source_scope.security_class == query_scope.security_class))
 
 
+def validate_anchors(facts, scope, sources, texts):
+    for fact in facts:
+        for anchor in fact.any_of:
+            source = sources.get(anchor.source)
+            if source is None or not in_scope(source.scope, scope):
+                raise ValueError("anchor must be unique, present and in scope")
+            text = texts[anchor.source]
+            start = text.find(anchor.quote)
+            if start < 0 or text.find(anchor.quote, start + 1) >= 0:
+                raise ValueError("anchor must be unique, present and in scope")
+
+
 def load_suite(path=DEFAULT_SUITE):
     path = Path(path)
     spec = Suite.model_validate(read_json(path, 262144))
@@ -123,12 +136,7 @@ def load_suite(path=DEFAULT_SUITE):
         texts[source.file] = text
     sources = {s.file: s for s in spec.sources}
     for case in spec.cases:
-        for fact in case.facts:
-            for anchor in fact.any_of:
-                source = sources.get(anchor.source)
-                if (source is None or not in_scope(source.scope, case.scope)
-                        or texts[anchor.source].count(anchor.quote) != 1):
-                    raise ValueError("gold anchor must be unique, present and in scope")
+        validate_anchors(case.facts, case.scope, sources, texts)
     # Source hashes bind all normalized bytes; annotations and scope are also bound.
     return LoadedSuite(spec, texts, sha(canonical_json(spec.model_dump()).encode("utf-8")))
 
@@ -137,7 +145,7 @@ def seed_quality(store, suite):
     for source in suite.spec.sources:
         config = IngestConfig.model_validate({"standards": {suite.spec.standard_name: {
             "name": suite.spec.standard_name, "code": source.scope.standard_code,
-            "edition": source.scope.edition, "synthetic": True}}, "max_chars": 300})
+            "edition": source.scope.edition, "synthetic": suite.spec.authorship == SYNTHETIC_AUTHORSHIP}}, "max_chars": 300})
         store.ingest(suite.texts[source.file], source.file, config, condition=WriteCondition.create())
     # A declared source has exactly one scope. Fail if parser and reviewed ledger disagree.
     declarations = {s.file: s.scope for s in suite.spec.sources}
@@ -166,6 +174,8 @@ def capture(suite, target, *, retrieval="bm25", generation="extractive", target_
 
 def run_local(suite, *, embedder=None, retrieval="bm25", generation="extractive"):
     # The offline default never invokes generator_from_env, even if external env exists.
+    if generation == "llm" and suite.spec.authorship != SYNTHETIC_AUTHORSHIP:
+        raise ValueError("operator-supplied drafts use local extractive evaluation")
     generator = generator_from_env() if generation == "llm" else None
     if generation == "llm" and generator is None:
         raise ValueError("explicit external generation is not configured")
@@ -355,7 +365,9 @@ def score(suite, observations):
         "authorship": suite.spec.authorship, "target": target, "metrics": metrics,
         "gate": {"policy": "all-positive-facts-and-all-negative-semantic-refusals-with-valid-provenance",
                  "passed": not failed, "failed_cases": failed}, "cases": results,
-        "limitations": ["AI-assisted synthetic regression suite; not third-party, human-adjudicated or held-out production evidence.",
+        "limitations": [("AI-assisted synthetic regression suite; not third-party, human-adjudicated or held-out production evidence."
+            if suite.spec.authorship == SYNTHETIC_AUTHORSHIP else
+            "Operator-supplied draft; authorization, human review and independence are operator responsibilities."),
             "Exact annotated phrase coverage for quote-contract answers, not general semantic entailment or compliance truth.",
             "Target identity is declared; replay cannot attest a real model call, ACL enforcement or absence of local gold-file access."]}
 

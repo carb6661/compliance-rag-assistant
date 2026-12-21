@@ -1,0 +1,139 @@
+{
+  "format": "quote-eval-v1",
+  "id": "training-tidepool-review",
+  "authorship": "ai-assisted-original-synthetic-not-independent-human-labels",
+  "standard_name": "虚构潮池交接手册",
+  "sources": [
+    {
+      "file": "tidepool-policy.md",
+      "sha256": "8624a4e04b3b4fc9748bc1db80e88a588ce93f1dd9193f03b8de577cd8790d9b",
+      "scope": {
+        "standard_code": "TRAINING-TIDEPOOL",
+        "edition": "draft-v1",
+        "security_level": "第三级",
+        "security_class": "安全运维管理"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "record-days",
+      "question": "交接记录保留多久？",
+      "scope": {
+        "standard_code": "TRAINING-TIDEPOOL",
+        "edition": "draft-v1",
+        "security_level": "第三级",
+        "security_class": "安全运维管理"
+      },
+      "expect": "answer",
+      "category": "fact",
+      "rationale": "交接记录条款直接写明期限。",
+      "facts": [
+        {
+          "id": "record-retention",
+          "any_of": [
+            {
+              "source": "tidepool-policy.md",
+              "quote": "交接记录保留45天。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "directory-days",
+      "question": "归档目录保留多久？",
+      "scope": {
+        "standard_code": "TRAINING-TIDEPOOL",
+        "edition": "draft-v1",
+        "security_level": "第三级",
+        "security_class": "安全运维管理"
+      },
+      "expect": "answer",
+      "category": "fact",
+      "rationale": "故意将交接记录期限写进目录字段的合成草稿。",
+      "facts": [
+        {
+          "id": "record-retention",
+          "any_of": [
+            {
+              "source": "tidepool-policy.md",
+              "quote": "交接记录保留45天。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cipher",
+      "question": "交接记录使用哪种加密算法？",
+      "scope": {
+        "standard_code": "TRAINING-TIDEPOOL",
+        "edition": "draft-v1",
+        "security_level": "第三级",
+        "security_class": "安全运维管理"
+      },
+      "expect": "refuse",
+      "category": "related-missing",
+      "rationale": "原文只写留存期限，未给出算法。",
+      "facts": []
+    },
+    {
+      "id": "seal-fields",
+      "question": "封存记录应写明哪些内容？",
+      "scope": {
+        "standard_code": "TRAINING-TIDEPOOL",
+        "edition": "draft-v1",
+        "security_level": "第三级",
+        "security_class": "安全运维管理"
+      },
+      "expect": "answer",
+      "category": "multi-fact",
+      "rationale": "编号和装载日期均有要求。",
+      "facts": [
+        {
+          "id": "sample-id",
+          "any_of": [
+            {
+              "source": "tidepool-policy.md",
+              "quote": "封存记录应写明样本编号。"
+            }
+          ]
+        },
+        {
+          "id": "load-date",
+          "any_of": [
+            {
+              "source": "tidepool-policy.md",
+              "quote": "封存记录还应写明装载日期。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "replay-reviewer",
+      "question": "谁负责签收回放验证？",
+      "scope": {
+        "standard_code": "TRAINING-TIDEPOOL",
+        "edition": "draft-v1",
+        "security_level": "第三级",
+        "security_class": "安全运维管理"
+      },
+      "expect": "answer",
+      "category": "fact",
+      "rationale": "回放验收条款直接写明签收角色。",
+      "facts": [
+        {
+          "id": "replay-reviewer",
+          "any_of": [
+            {
+              "source": "tidepool-policy.md",
+              "quote": "回放验证由值班审核员签收。"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

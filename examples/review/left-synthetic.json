@@ -1,0 +1,87 @@
+{
+  "format": "quote-review-v1",
+  "packet_sha256": "e24e1fd41296af140a8a86245f5db4af213b9806a480804b95a8c21f12d267ac",
+  "reviewer_id": "synthetic-left",
+  "origin": "synthetic-exercise",
+  "cases": [
+    {
+      "id": "record-days",
+      "expect": "answer",
+      "facts": [
+        {
+          "id": "record-retention",
+          "any_of": [
+            {
+              "source": "tidepool-policy.md",
+              "quote": "交接记录保留45天。"
+            }
+          ]
+        }
+      ],
+      "rationale": "交接记录条款直接写明期限。"
+    },
+    {
+      "id": "directory-days",
+      "expect": "answer",
+      "facts": [
+        {
+          "id": "archive-retention",
+          "any_of": [
+            {
+              "source": "tidepool-policy.md",
+              "quote": "归档目录保留90天。"
+            }
+          ]
+        }
+      ],
+      "rationale": "归档目录与交接记录的期限来自不同句子。"
+    },
+    {
+      "id": "cipher",
+      "expect": "refuse",
+      "facts": [],
+      "rationale": "原文只写留存期限，未给出算法。"
+    },
+    {
+      "id": "seal-fields",
+      "expect": "answer",
+      "facts": [
+        {
+          "id": "sample-id",
+          "any_of": [
+            {
+              "source": "tidepool-policy.md",
+              "quote": "封存记录应写明样本编号。"
+            }
+          ]
+        },
+        {
+          "id": "load-date",
+          "any_of": [
+            {
+              "source": "tidepool-policy.md",
+              "quote": "封存记录还应写明装载日期。"
+            }
+          ]
+        }
+      ],
+      "rationale": "编号和装载日期均有要求。"
+    },
+    {
+      "id": "replay-reviewer",
+      "expect": "answer",
+      "facts": [
+        {
+          "id": "replay-reviewer",
+          "any_of": [
+            {
+              "source": "tidepool-policy.md",
+              "quote": "回放验证由值班审核员签收。"
+            }
+          ]
+        }
+      ],
+      "rationale": "回放验收条款直接写明签收角色。"
+    }
+  ]
+}

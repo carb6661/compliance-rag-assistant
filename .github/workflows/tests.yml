@@ -37,6 +37,18 @@ jobs:
       - run: python -X utf8 -m compliance_rag.durations_demo
       - run: python -X utf8 -m compliance_rag.recovery_demo
       - run: python -X utf8 -m compliance_rag.fact_context_demo
+      - name: Reproduce paired quote review with unresolved cases
+        shell: python
+        run: |
+          import json, subprocess, sys
+          from pathlib import Path
+          result = subprocess.run([sys.executable, '-X', 'utf8', '-m', 'compliance_rag.quality_review',
+              'compare', '--suite', 'examples/review/draft-suite.json', '--left', 'examples/review/left-synthetic.json',
+              '--right', 'examples/review/right-synthetic.json', '--gate'], capture_output=True, text=True, encoding='utf-8')
+          expected = json.loads(Path('examples/evaluation/quote-review.json').read_text(encoding='utf-8'))
+          if result.returncode != 3 or json.loads(result.stdout) != expected:
+              raise SystemExit('Review outcomes or expected gate failure changed')
+          print(json.dumps({'review_cases': expected['counts'], 'gate_passed': False}))
       - name: Reproduce quote-quality diagnostic (quality gate is expected to fail)
         shell: python
         run: |
