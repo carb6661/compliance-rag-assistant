@@ -15,7 +15,7 @@ from .conditions import WriteRejected, from_headers
 from .access import work, read_identity, audit_actor
 from .authorization import ReaderGrant
 from .audit import AuditPageRequest, AuditCapacityError, AuditCursorError
-from . import facts
+from . import evidence, facts
 
 router = APIRouter()
 LOCK = threading.Lock()
@@ -105,6 +105,17 @@ def search(payload: SearchRequest, request: Request):
         if result.get("invalidated"):
             return JSONResponse({"error": "knowledge_or_access_changed", "hits": [], "candidate_count": 0}, status_code=409)
         return result
+
+
+@router.post("/v1/evidence")
+def replay_evidence(payload: evidence.EvidenceRequest, request: Request):
+    with work(request):
+        try:
+            return evidence.replay(service(request).store, payload, identity=read_identity(request))
+        except evidence.EvidenceUnavailable:
+            return JSONResponse({"error": "evidence_unavailable"}, status_code=404)
+        except evidence.EvidenceChanged:
+            return JSONResponse({"error": "knowledge_or_access_changed"}, status_code=409)
 
 
 @router.post("/v1/ask")

@@ -1,0 +1,15 @@
+{
+  "format": "evidence-replay-demo-v1",
+  "transport": "in-process-asgi+real-sqlite",
+  "data": "ai-assisted-original-synthetic",
+  "real_llm": false,
+  "reader_whole_source_status": 403,
+  "replay_status": 200,
+  "selection_matches_field_quote": true,
+  "context_includes_qualification": true,
+  "context_includes_next_security_class": false,
+  "hidden_status": 404,
+  "stale_after_regrant_status": 404,
+  "fresh_version_quote": "回放记录保留47天。",
+  "revoked_status": 404
+}

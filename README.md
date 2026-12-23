@@ -3,15 +3,15 @@
 [![Tests](https://github.com/carb6661/compliance-rag-assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/carb6661/compliance-rag-assistant/actions/workflows/tests.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-**0.13支持离线双人校对评测标注。** 导出只含问题和来源清单的审阅包，收集两份标注，逐题核对答拒判断、范围及原文锚点。潮池合成实验中，两份模拟标注发现草稿把45天套到90天的目录条款，并留下另外三种待处理意见。[操作与复现](docs/QUALITY_REVIEW.md) · [五题报告](examples/evaluation/quote-review.json)
+**0.14支持普通读者按引用核对原文。** 新接口在当前来源授权下返回精确片段、行号和同块有限上下文，帮助审阅者查看引用前后的限制条件。换版、撤权或恢复后的旧引用需要重新获取。[接口与运行步骤](docs/EVIDENCE_REPLAY.md) · [合成流程](examples/evaluation/evidence-replay.json)
 
-本地623项测试通过，含20项新增专项，wheel构建及其CLI通过复现验证。校对样例为AI辅助模拟提交，独立人工审阅由资料负责人组织。[验证记录](docs/VALIDATION.md)
+0.13的离线双人标注校对继续提供问题包、来源清单和逐题分歧报告，供资料负责人组织独立审阅。[校对流程](docs/QUALITY_REVIEW.md)
 
 **0.12支持条件化字段证据。** 同一字段支持按运维条件查询。服务端绑定条件原文坐标，遇到漏选、同键原文冲突或缺少依据时整组拒答。[接口、复现与升级步骤](docs/FACT_CONTEXT.md) · [合成报告](examples/evaluation/fact-context.json)
 
 升级到schema6前停掉所有旧读写进程并私有备份。升级不重写旧卡片，不自动推断条件，也不改变自由问答；旧版本不能重新打开schema6库。
 
-[验证记录](docs/VALIDATION.md)：本地603项测试通过，含19项条件证据专项；真实本地BGE另做原恢复与ACL回归。
+[验证记录](docs/VALIDATION.md)：本地658项测试通过，含35项引用核验专项；真实回环HTTP完成引用读取和换版后拒绝，wheel构建与路由导入通过。
 
 0.11的知识库恢复流程继续保留：SQLite一致快照包含已提交WAL，严格manifest/摘要/结构/外键/历史核验，恢复只写全新私有目录；新身份使旧标签和游标失效，恢复事件与清权同事务。[恢复手册](docs/RECOVERY.md)和[合成报告](examples/evaluation/private-recovery.json)记录切换、故障与重新审阅验证。
 
@@ -33,6 +33,7 @@
 
 ## 本次做深了什么
 
+- 普通读者可以核验当前获准引用。服务端核对来源版本与字符区间，返回同块上下文和高亮坐标，发布前复核修订与读权。
 - 知识库可以演练恢复：真实WAL快照、摘要/结构/历史检查、全新目录和同事务恢复事件；新instance与ACL/标记重审避免旧权限、旧草稿复活。
 - 单位比较有明确合同：严格非负十进制+秒/分钟/小时/天/周，不抽取句中数字、不近似月/年，Fraction全程不经过float；有理数分子/分母用字符串返回，避免客户端精度丢失。
 - 显式字段必须全部有依据：最多5字段，任何缺失/字面冲突都返回空answers；不是选一段相近原文就判问题已回答。

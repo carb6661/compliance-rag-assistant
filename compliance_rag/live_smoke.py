@@ -70,6 +70,11 @@ def main():
                 assert duration_answer.json()["answers"][0]["normalized_value"] == {
                     "schema":"fixed-duration-v1","unit":"second","numerator":"15552000","denominator":"1"}
                 reader_ask = client.post("/v1/ask", json=payload, headers=reader_headers)
+                from .evidence_demo import locator
+                reference = locator(reader_ask.json()["citations"][0], payload["scope"])
+                replayed = client.post("/v1/evidence", json=reference, headers=reader_headers)
+                assert replayed.status_code == 200
+                assert replayed.json()["selection"]["text"] == reader_ask.json()["citations"][0]["quote"]
                 reader_llm = client.post("/v1/ask", json={**payload, "generation": "llm"}, headers=reader_headers)
                 assert [unauthorized.status_code,denied.status_code,reader_ask.status_code,reader_llm.status_code] == [401,403,200,403]
                 trace = client.get("/v1/traces/"+response.json()["trace_id"])
@@ -86,6 +91,8 @@ def main():
                 assert latest.headers["etag"] == updated.headers["etag"] != indexed.headers["etag"]
                 reset_reader = client.post("/v1/ask", json=payload, headers=reader_headers)
                 assert reset_reader.json()["reason"] == "no_evidence"
+                stale_evidence = client.post("/v1/evidence", json=reference, headers=reader_headers)
+                assert stale_evidence.status_code == 404 and "180天" not in stale_evidence.text
                 removed = client.post("/v1/library/remove",json={"source_name":"knowledge/v2.md"},
                                       headers={"If-Match": updated.headers["etag"]})
                 empty = client.post("/v1/ask",json=payload)
@@ -102,6 +109,7 @@ def main():
                     "conditional_statuses":[missing.status_code,updated.status_code,stale.status_code,stale_delete.status_code],
                     "access_statuses":[unauthorized.status_code,denied.status_code,reader_ask.status_code,reader_llm.status_code],
                     "source_acl":{"before_grant":"no_evidence","after_grant":"evidence","after_replacement":"no_evidence"},
+                    "evidence_replay_statuses":[replayed.status_code,stale_evidence.status_code],
                     "maintenance_audit":{"events_after_deletion":5,"actor_from_server":True,"exporter_real_http":True},
                     "structured_fact":{"before_grant":"fact_not_available","after_grant":"180天","replacement_cards_cleared":updated.json()["facts_cleared"],
                         "explicit_fixed_duration_seconds":"15552000"},
